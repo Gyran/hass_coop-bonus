@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Coop",
+        "description": "E-post och lösenord för coop.se. BankID kan inte köras på en timer.",
+        "data": {
+          "email": "E-post",
+          "password": "Lösenord"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Coop-inloggningen dog",
+        "data": {
+          "password": "Lösenord"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Coop nekade e-post eller lösenord.",
+      "cannot_connect": "Kunde inte nå Coop.",
+      "unknown": "Något gick fel."
+    },
+    "abort": {
+      "already_configured": "Det Coop-kontot är redan tillagt.",
+      "reauth_successful": "Inloggningen är uppdaterad."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Coop",
+        "data": {
+          "update_hours": "Timmar mellan uppdateringar"
+        }
+      }
+    }
+  }
+}

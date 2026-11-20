@@ -1,0 +1,17 @@
+{
+  "domain": "coop_bonus",
+  "name": "Coop Månadsbonus",
+  "categories": [
+    "productivity_information.shopping_groceries"
+  ],
+  "codeowners": [
+    "@Gyran"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Gyran/hass_coop-bonus",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Gyran/hass_coop-bonus/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

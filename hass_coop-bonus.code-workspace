@@ -1,0 +1,11 @@
+{
+  "folders": [
+    {
+      "name": "hass_coop-bonus",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "python.analysis.extraPaths": ["custom_components"]
+  }
+}

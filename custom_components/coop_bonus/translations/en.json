@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Coop",
+        "description": "Email and password for coop.se. BankID cannot run on a timer.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Coop login expired",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Coop rejected that email or password.",
+      "cannot_connect": "Could not reach Coop.",
+      "unknown": "Something went wrong."
+    },
+    "abort": {
+      "already_configured": "That Coop account is already set up.",
+      "reauth_successful": "Login updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Coop",
+        "data": {
+          "update_hours": "Hours between updates"
+        }
+      }
+    }
+  }
+}
