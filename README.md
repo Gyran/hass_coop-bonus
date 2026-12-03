@@ -26,7 +26,10 @@ Then add the Coop Månadsbonus integration and enter the email and password. The
 ## Test
 
 ```bash
-uv run --with pytest pytest
+scripts/setup      # .venv-ha (Home Assistant + ruff)
+scripts/develop    # run Home Assistant locally
+scripts/lint       # ruff, fixes in place (--check for CI)
+scripts/test       # pytest in .venv-test
 ```
 
 <!-- ha-marketplace:exclude-end -->

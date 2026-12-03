@@ -5,3 +5,15 @@ __pycache__/
 .pytest_cache/
 .probe/
 .DS_Store
+.ruff_cache/
+.coverage
+*.egg-info
+.venv*/
+.vscode/
+.env.*
+!.env.example
+.mypy_cache/
+dist/
+build/
+config/*
+!config/configuration.yaml.example
