@@ -10,7 +10,6 @@ is what the loyalty call accepts.
 from __future__ import annotations
 
 import json
-import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urljoin
@@ -20,7 +19,6 @@ import aiohttp
 
 from .parse import parse_form, return_url_from, service_access
 
-_LOGGER = logging.getLogger(__name__)
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
 STOREFRONT = "https://www.coop.se/"
 LOGIN_START = (
@@ -34,12 +32,16 @@ REDIRECTS = {301, 302, 303, 307, 308}
 TOKEN_SKEW = timedelta(minutes=2)
 
 
-class CoopError(Exception):
+class CoopApiClientError(Exception):
     """Coop answered, but not with anything we can use."""
 
 
-class CoopAuthError(CoopError):
+class CoopApiClientAuthenticationError(CoopApiClientError):
     """Email login was rejected or the session died."""
+
+
+class CoopApiClientCommunicationError(CoopApiClientError):
+    """Coop could not be reached."""
 
 
 class MonthlyEarnings:
@@ -67,7 +69,7 @@ def new_session() -> aiohttp.ClientSession:
     )
 
 
-class CoopClient:
+class CoopApiClient:
     """One Coop account. Holds cookies and the bearer token in memory."""
 
     def __init__(
@@ -93,12 +95,12 @@ class CoopClient:
             return
         status, _, body = await self._request("GET", STOREFRONT)
         if status != 200:
-            raise CoopError(f"storefront returned {status}")
+            raise CoopApiClientError(f"storefront returned {status}")
         access = service_access(body)
         root = str(access.get("extApimUrl") or "").rstrip("/")
         key = access.get("extApimSubscriptionKey")
         if not root or not key:
-            raise CoopError("storefront config has no loyalty API")
+            raise CoopApiClientError("storefront config has no loyalty API")
         self._api_root = root + "/loyalty/account"
         self._subscription_key = str(key)
 
@@ -114,18 +116,20 @@ class CoopClient:
     async def _login(self) -> None:
         status, _, body = await self._request("GET", LOGIN_START)
         if status != 200:
-            raise CoopAuthError(f"login start returned {status}")
+            raise CoopApiClientAuthenticationError(f"login start returned {status}")
         action, fields = parse_form(body)
         status, headers, _ = await self._request("POST", action, form=fields)
         location = _header(headers, "Location")
         if status not in REDIRECTS or not location:
-            raise CoopAuthError(f"authorize returned {status}")
+            raise CoopApiClientAuthenticationError(f"authorize returned {status}")
         return_url = return_url_from(location)
 
         await self._request("GET", XSRF)
         xsrf = self._cookie("https://login.coop.se/", "XSRF-TOKEN")
         if not xsrf:
-            raise CoopAuthError("login page did not set an XSRF cookie")
+            raise CoopApiClientAuthenticationError(
+                "login page did not set an XSRF cookie"
+            )
 
         status, _, body = await self._request(
             "POST",
@@ -139,7 +143,7 @@ class CoopClient:
             headers={"RequestVerificationToken": xsrf},
         )
         if status >= 400:
-            raise CoopAuthError(_auth_message(body))
+            raise CoopApiClientAuthenticationError(_auth_message(body))
 
         status, headers, body = await self._follow(
             "GET", urljoin("https://login.coop.se", return_url)
@@ -158,11 +162,11 @@ class CoopClient:
 
         status, _, body = await self._request("GET", SPA_TOKEN)
         if status != 200:
-            raise CoopAuthError(f"spa token returned {status}")
+            raise CoopApiClientAuthenticationError(f"spa token returned {status}")
         payload = json.loads(body)
         token = payload.get("token")
         if not token:
-            raise CoopAuthError("spa token payload had no token")
+            raise CoopApiClientAuthenticationError("spa token payload had no token")
         self._token = str(token)
         self._token_expires = _parse_expires(payload.get("expires")) or (
             datetime.now(UTC) + timedelta(minutes=15)
@@ -187,11 +191,11 @@ class CoopClient:
             headers["Authorization"] = f"Bearer {self._token}"
             status, _, body = await self._request("GET", url, headers=headers)
         if status != 200:
-            raise CoopError(f"monthly earnings returned {status}")
+            raise CoopApiClientError(f"monthly earnings returned {status}")
         try:
             return MonthlyEarnings(json.loads(body))
         except (KeyError, TypeError, ValueError) as err:
-            raise CoopError(
+            raise CoopApiClientError(
                 "monthly earnings payload was not the shape we expect"
             ) from err
 
@@ -229,8 +233,8 @@ class CoopClient:
             ) as response:
                 text = await response.text()
                 return response.status, response.headers, text
-        except aiohttp.ClientError as err:
-            raise CoopError("could not reach Coop") from err
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise CoopApiClientCommunicationError("could not reach Coop") from err
 
     def _cookie(self, url: str, name: str) -> str | None:
         jar = self._session.cookie_jar.filter_cookies(url)

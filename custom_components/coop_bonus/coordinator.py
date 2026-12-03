@@ -2,24 +2,23 @@
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .client import CoopAuthError, CoopClient, CoopError
-from .const import CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS, DOMAIN
+from .api import CoopApiClientAuthenticationError, CoopApiClientError
+from .const import CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS, DOMAIN, LOGGER
 from .ladder import bonuses_match, days_until_reset, position
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-_LOGGER = logging.getLogger(__name__)
+    from .api import CoopApiClient
+    from .data import CoopConfigEntry
 
 
 @dataclass(frozen=True)
@@ -36,20 +35,19 @@ class BonusState:
     days_left: int
 
 
-type CoopConfigEntry = ConfigEntry[CoopCoordinator]
-
-
 class CoopCoordinator(DataUpdateCoordinator[BonusState]):
     """One account, one poll."""
 
+    config_entry: CoopConfigEntry
+
     def __init__(
-        self, hass: HomeAssistant, entry: CoopConfigEntry, client: CoopClient
+        self, hass: HomeAssistant, entry: CoopConfigEntry, client: CoopApiClient
     ) -> None:
         """Initialise."""
         hours = entry.options.get(CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS)
         super().__init__(
             hass,
-            _LOGGER,
+            LOGGER,
             name=DOMAIN,
             update_interval=timedelta(hours=hours),
             config_entry=entry,
@@ -57,11 +55,12 @@ class CoopCoordinator(DataUpdateCoordinator[BonusState]):
         self.client = client
 
     async def _async_update_data(self) -> BonusState:
+        """Fetch this month's earnings and check them against the ladder."""
         try:
             earnings = await self.client.monthly_earnings()
-        except CoopAuthError as err:
+        except CoopApiClientAuthenticationError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
-        except CoopError as err:
+        except CoopApiClientError as err:
             raise UpdateFailed(str(err)) from err
 
         spot = position(earnings.points)

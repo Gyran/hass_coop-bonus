@@ -6,47 +6,36 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
-from .coordinator import CoopConfigEntry, CoopCoordinator
+from .entity import CoopEntity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+    from .coordinator import CoopCoordinator
+    from .data import CoopConfigEntry
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CoopConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add the refresh button."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.coordinator
     async_add_entities([CoopUpdateButton(coordinator)])
 
 
-class CoopUpdateButton(CoordinatorEntity[CoopCoordinator], ButtonEntity):
+class CoopUpdateButton(CoopEntity, ButtonEntity):
     """Ask Coop again."""
 
-    _attr_has_entity_name = True
     _attr_name = "Update data"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: CoopCoordinator) -> None:
         """Set up the button and its device."""
-        super().__init__(coordinator)
-        entry_id = (
-            coordinator.config_entry.entry_id if coordinator.config_entry else DOMAIN
-        )
-        self._attr_unique_id = f"{entry_id}_update"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name="Coop",
-            manufacturer="Coop",
-            model="Månadsbonus",
-        )
+        super().__init__(coordinator, "update")
 
     async def async_press(self) -> None:
         """Refresh now."""

@@ -10,15 +10,15 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
-from .coordinator import BonusState, CoopConfigEntry, CoopCoordinator
+from .entity import CoopEntity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+    from .coordinator import BonusState, CoopCoordinator
+    from .data import CoopConfigEntry
 
 SENSORS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
@@ -54,36 +54,22 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CoopConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Async setup entry."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.coordinator
     async_add_entities(CoopSensor(coordinator, description) for description in SENSORS)
 
 
-class CoopSensor(CoordinatorEntity[CoopCoordinator], SensorEntity):
+class CoopSensor(CoopEntity, SensorEntity):
     """One number from the shared poll."""
-
-    _attr_has_entity_name = True
 
     def __init__(
         self, coordinator: CoopCoordinator, description: SensorEntityDescription
     ) -> None:
         """Initialise."""
-        super().__init__(coordinator)
+        super().__init__(coordinator, description.key)
         self.entity_description = description
-        entry_id = (
-            coordinator.config_entry.entry_id
-            if coordinator.config_entry
-            else description.key
-        )
-        self._attr_unique_id = f"{entry_id}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name="Coop",
-            manufacturer="Coop",
-            model="Månadsbonus",
-        )
 
     @property
     def native_value(self) -> float | int | None:

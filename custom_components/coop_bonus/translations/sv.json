@@ -11,14 +11,15 @@
       },
       "reauth_confirm": {
         "title": "Coop-inloggningen dog",
+        "description": "Ange det aktuella lösenordet för {email}.",
         "data": {
           "password": "Lösenord"
         }
       }
     },
     "error": {
-      "invalid_auth": "Coop nekade e-post eller lösenord.",
-      "cannot_connect": "Kunde inte nå Coop.",
+      "auth": "Coop nekade e-post eller lösenord.",
+      "connection": "Kunde inte nå Coop.",
       "unknown": "Något gick fel."
     },
     "abort": {
