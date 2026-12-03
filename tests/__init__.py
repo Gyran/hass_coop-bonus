@@ -1,0 +1,1 @@
+"""Coop Månadsbonus tests."""
