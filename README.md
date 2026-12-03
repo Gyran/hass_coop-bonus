@@ -1,6 +1,6 @@
 # Coop Månadsbonus
 
-Home Assistant sensors for Ditt Coop. Reads this month's qualifying spend from coop.se and compares it to the Månadsbonus steps. Needs Home Assistant 2026.11.1 or newer.
+Home Assistant sensors for Ditt Coop. Reads this month's qualifying spend from coop.se and compares it to the Månadsbonus steps. Needs Home Assistant 2026.11.2 or newer.
 
 Sensors:
 
@@ -15,7 +15,7 @@ A diagnostic "Update data" button refreshes before an automation speaks. The acc
 
 Repository: https://github.com/Gyran/hass_coop-bonus
 
-Add that URL as a custom repository, category Integration. Not the default catalog. Settings, Marketplace in Home Assistant 2026.11.1 and newer. HACS, Custom repositories in older versions.
+Add that URL as a custom repository, category Integration. Not the default catalog. Settings, Marketplace in Home Assistant 2026.11.2 and newer. HACS, Custom repositories in older versions.
 
 Then add the Coop Månadsbonus integration and enter the email and password. The password stays in the Home Assistant config entry. Do not commit a `.env` file.
 
