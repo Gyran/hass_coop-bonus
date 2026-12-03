@@ -1,3 +1,4 @@
+# ruff: noqa: PT009, D101, D102
 """Ladder math. No network."""
 
 from __future__ import annotations
@@ -8,15 +9,16 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "coop_bonus"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1] / "custom_components" / "coop_bonus")
+)
 
-from ladder import (  # noqa: E402
+from ladder import (
     CAP_SPEND,
     bonuses_match,
     days_until_reset,
     position,
 )
-
 
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
 
