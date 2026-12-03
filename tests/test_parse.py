@@ -1,3 +1,4 @@
+# ruff: noqa: PT009, D101, D102
 """Parsers for the login form and the storefront config."""
 
 from __future__ import annotations
@@ -6,9 +7,11 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "coop_bonus"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1] / "custom_components" / "coop_bonus")
+)
 
-from parse import parse_form, return_url_from, service_access  # noqa: E402
+from parse import parse_form, return_url_from, service_access
 
 
 class ParseTest(unittest.TestCase):

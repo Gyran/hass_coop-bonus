@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import BonusState, CoopConfigEntry, CoopCoordinator
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 SENSORS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
@@ -52,6 +56,7 @@ async def async_setup_entry(
     entry: CoopConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
+    """Async setup entry."""
     coordinator = entry.runtime_data
     async_add_entities(CoopSensor(coordinator, description) for description in SENSORS)
 
@@ -64,9 +69,14 @@ class CoopSensor(CoordinatorEntity[CoopCoordinator], SensorEntity):
     def __init__(
         self, coordinator: CoopCoordinator, description: SensorEntityDescription
     ) -> None:
+        """Initialise."""
         super().__init__(coordinator)
         self.entity_description = description
-        entry_id = coordinator.config_entry.entry_id if coordinator.config_entry else description.key
+        entry_id = (
+            coordinator.config_entry.entry_id
+            if coordinator.config_entry
+            else description.key
+        )
         self._attr_unique_id = f"{entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
@@ -77,6 +87,7 @@ class CoopSensor(CoordinatorEntity[CoopCoordinator], SensorEntity):
 
     @property
     def native_value(self) -> float | int | None:
+        """Return the sensor value."""
         data = self.coordinator.data
         if data is None:
             return None
@@ -84,6 +95,7 @@ class CoopSensor(CoordinatorEntity[CoopCoordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, float | int | str | None]:
+        """Return extra attributes."""
         data: BonusState | None = self.coordinator.data
         if data is None:
             return {}

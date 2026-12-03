@@ -1,4 +1,5 @@
-"""Log into coop.se and read this month's bonus base.
+"""
+Log into coop.se and read this month's bonus base.
 
 The site never hands out a simple session. Login is the same OpenID
 redirect the browser does: default-login form, email sign-in, then the
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
@@ -28,7 +29,7 @@ LOGIN_START = (
 )
 SIGNIN = "https://login.coop.se/local/signin/application-schema/email-password"
 XSRF = "https://login.coop.se/local/xsrf"
-SPA_TOKEN = "https://www.coop.se/api/spa/token"
+SPA_TOKEN = "https://www.coop.se/api/spa/token"  # noqa: S105
 REDIRECTS = {301, 302, 303, 307, 308}
 TOKEN_SKEW = timedelta(minutes=2)
 
@@ -45,6 +46,7 @@ class MonthlyEarnings:
     """Bonus-qualifying spend for one calendar month."""
 
     def __init__(self, payload: dict[str, Any]) -> None:
+        """Initialise."""
         self.year = int(payload["year"])
         self.month = int(payload["month"])
         self.points = float(payload["coopPointEarningsTotalPoints"])
@@ -53,6 +55,7 @@ class MonthlyEarnings:
 
     @property
     def period(self) -> str:
+        """Return the period as YYYY-MM."""
         return f"{self.year:04d}-{self.month:02d}"
 
 
@@ -67,7 +70,10 @@ def new_session() -> aiohttp.ClientSession:
 class CoopClient:
     """One Coop account. Holds cookies and the bearer token in memory."""
 
-    def __init__(self, email: str, password: str, session: aiohttp.ClientSession) -> None:
+    def __init__(
+        self, email: str, password: str, session: aiohttp.ClientSession
+    ) -> None:
+        """Initialise."""
         self._email = email
         self._password = password
         self._session = session
@@ -77,6 +83,7 @@ class CoopClient:
         self._token_expires: datetime | None = None
 
     async def monthly_earnings(self) -> MonthlyEarnings:
+        """Return this month's earnings."""
         await self._ensure_config()
         await self._ensure_token()
         return await self._fetch_earnings()
@@ -96,9 +103,12 @@ class CoopClient:
         self._subscription_key = str(key)
 
     async def _ensure_token(self) -> None:
-        if self._token and self._token_expires:
-            if datetime.now(timezone.utc) < self._token_expires:
-                return
+        if (
+            self._token
+            and self._token_expires
+            and datetime.now(UTC) < self._token_expires
+        ):
+            return
         await self._login()
 
     async def _login(self) -> None:
@@ -141,7 +151,9 @@ class CoopClient:
             loc = _header(headers, "Location")
             if not loc:
                 break
-            status, headers, body = await self._request("GET", urljoin("https://www.coop.se", loc))
+            status, headers, body = await self._request(
+                "GET", urljoin("https://www.coop.se", loc)
+            )
             hop += 1
 
         status, _, body = await self._request("GET", SPA_TOKEN)
@@ -153,7 +165,7 @@ class CoopClient:
             raise CoopAuthError("spa token payload had no token")
         self._token = str(token)
         self._token_expires = _parse_expires(payload.get("expires")) or (
-            datetime.now(timezone.utc) + timedelta(minutes=15)
+            datetime.now(UTC) + timedelta(minutes=15)
         )
         self._token_expires -= TOKEN_SKEW
 
@@ -179,7 +191,9 @@ class CoopClient:
         try:
             return MonthlyEarnings(json.loads(body))
         except (KeyError, TypeError, ValueError) as err:
-            raise CoopError("monthly earnings payload was not the shape we expect") from err
+            raise CoopError(
+                "monthly earnings payload was not the shape we expect"
+            ) from err
 
     async def _follow(self, method: str, url: str) -> tuple[int, Any, str]:
         status, headers, body = await self._request(method, url)
@@ -247,13 +261,13 @@ def _auth_message(body: str) -> str:
 def _parse_expires(value: Any) -> datetime | None:
     if isinstance(value, (int, float)):
         stamp = value / 1000 if value > 10_000_000_000 else value
-        return datetime.fromtimestamp(stamp, tz=timezone.utc)
+        return datetime.fromtimestamp(stamp, tz=UTC)
     if isinstance(value, str):
         try:
-            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            parsed = datetime.fromisoformat(value)
         except ValueError:
             return None
         if parsed.tzinfo is None:
-            return parsed.replace(tzinfo=timezone.utc)
+            return parsed.replace(tzinfo=UTC)
         return parsed
     return None

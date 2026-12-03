@@ -1,3 +1,4 @@
+# ruff: noqa: T201, INP001, E501, D103
 """Run the integration client once. Prints bonus figures, never the login."""
 
 from __future__ import annotations
@@ -51,7 +52,9 @@ async def main() -> None:
     else:
         print(f"next {spot.next_spend} kr -> {spot.next_bonus} kr")
         print(f"left {spot.spend_to_next:g} kr")
-    print(f"days until reset {days_until_reset(datetime.now(ZoneInfo('Europe/Stockholm')))}")
+    print(
+        f"days until reset {days_until_reset(datetime.now(ZoneInfo('Europe/Stockholm')))}"
+    )
 
 
 if __name__ == "__main__":

@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-import logging
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import CoopAuthError, CoopClient, CoopError
 from .const import CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS, DOMAIN
 from .ladder import bonuses_match, days_until_reset, position
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,6 +45,7 @@ class CoopCoordinator(DataUpdateCoordinator[BonusState]):
     def __init__(
         self, hass: HomeAssistant, entry: CoopConfigEntry, client: CoopClient
     ) -> None:
+        """Initialise."""
         hours = entry.options.get(CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS)
         super().__init__(
             hass,
@@ -63,7 +67,8 @@ class CoopCoordinator(DataUpdateCoordinator[BonusState]):
         spot = position(earnings.points)
         if not bonuses_match(spot.current_bonus, earnings.bonus_kr):
             raise UpdateFailed(
-                f"ladder says {spot.current_bonus} kr for {earnings.points:g} kr spend, "
+                f"ladder says {spot.current_bonus} kr for "
+                f"{earnings.points:g} kr spend, "
                 f"Coop says {earnings.bonus_kr} kr"
             )
         now = datetime.now(ZoneInfo("Europe/Stockholm"))

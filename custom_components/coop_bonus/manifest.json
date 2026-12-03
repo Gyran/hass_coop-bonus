@@ -5,9 +5,12 @@
     "productivity_information.shopping_groceries"
   ],
   "codeowners": [
-    "@Gyran"
+    "@gyran"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "documentation": "https://github.com/Gyran/hass_coop-bonus",
   "integration_type": "service",
   "iot_class": "cloud_polling",

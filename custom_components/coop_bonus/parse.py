@@ -11,12 +11,14 @@ class FormParser(HTMLParser):
     """Pull the first form action and its hidden inputs out of a page."""
 
     def __init__(self) -> None:
+        """Initialise."""
         super().__init__()
         self.action: str | None = None
         self.fields: list[tuple[str, str]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        data = {key: value for key, value in attrs}
+        """Handle starttag."""
+        data = dict(attrs)
         if tag == "form" and self.action is None and data.get("action"):
             self.action = data["action"]
         if tag == "input" and data.get("name") is not None and self.action is not None:
@@ -24,6 +26,7 @@ class FormParser(HTMLParser):
 
 
 def parse_form(html: str) -> tuple[str, list[tuple[str, str]]]:
+    """Parse form."""
     parser = FormParser()
     parser.feed(html)
     if not parser.action:
@@ -53,6 +56,7 @@ def service_access(html: str) -> dict[str, str]:
 
 
 def return_url_from(location: str) -> str:
+    """Return url from."""
     query = parse_qs(urlparse(location).query)
     values = query.get("ReturnUrl") or query.get("returnUrl")
     if not values:

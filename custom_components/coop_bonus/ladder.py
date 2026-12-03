@@ -1,4 +1,5 @@
-"""Ditt Coop Månadsbonus steps.
+"""
+Ditt Coop Månadsbonus steps.
 
 Published steps stop at 18 000 kr → 700 kr. Coop says the ladder continues
 toward 50 000 kr and, from 8 000 upward, each extra 2 000 kr of spend adds
@@ -54,7 +55,8 @@ class LadderPosition:
 
 
 def position(spend: float) -> LadderPosition:
-    """Map qualifying spend to the current step and the next one.
+    """
+    Map qualifying spend to the current step and the next one.
 
     A spend that lands exactly on a step has reached that step. The next
     step is the following threshold, so 2 000 kr of spend still has 2 000 kr to go
@@ -71,10 +73,7 @@ def position(spend: float) -> LadderPosition:
         next_spend = threshold
         next_bonus = bonus
         break
-    if next_spend is None:
-        gap = 0.0
-    else:
-        gap = round(next_spend - amount, 2)
+    gap = 0.0 if next_spend is None else round(next_spend - amount, 2)
     return LadderPosition(
         spend=amount,
         current_bonus=current_bonus,
@@ -85,7 +84,7 @@ def position(spend: float) -> LadderPosition:
 
 
 def bonuses_match(expected: int, api_bonus: float | None) -> bool:
-    """True when Coop's check matches the hardcoded step."""
+    """Return True when Coop's check matches the hardcoded step."""
     actual = 0 if api_bonus is None else int(api_bonus)
     return actual == expected
 
