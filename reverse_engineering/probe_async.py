@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "custom_components"))
 
-from coop_bonus.client import CoopClient, new_session  # noqa: E402
+from coop_bonus.api import CoopApiClient, new_session  # noqa: E402
 from coop_bonus.ladder import bonuses_match, days_until_reset, position  # noqa: E402
 
 
@@ -38,7 +38,7 @@ async def main() -> None:
         raise SystemExit("EMAIL and PASSWORD missing from .env")
     session = new_session()
     try:
-        earnings = await CoopClient(email, password, session).monthly_earnings()
+        earnings = await CoopApiClient(email, password, session).monthly_earnings()
     finally:
         await session.close()
     spot = position(earnings.points)

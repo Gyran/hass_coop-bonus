@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import aiohttp
 import voluptuous as vol
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -23,8 +22,14 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .client import CoopAuthError, CoopClient, CoopError, new_session
-from .const import CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS, DOMAIN
+from .api import (
+    CoopApiClient,
+    CoopApiClientAuthenticationError,
+    CoopApiClientCommunicationError,
+    CoopApiClientError,
+    new_session,
+)
+from .const import CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS, DOMAIN, LOGGER
 
 USER_SCHEMA = vol.Schema(
     {
@@ -42,13 +47,20 @@ async def _check_login(email: str, password: str) -> str | None:
     """Return an error key, or None when Coop accepted the account."""
     session = new_session()
     try:
-        client = CoopClient(email, password, session)
-        try:
-            await client.monthly_earnings()
-        except CoopAuthError:
-            return "invalid_auth"
-        except CoopError, aiohttp.ClientError:
-            return "cannot_connect"
+        await CoopApiClient(email, password, session).monthly_earnings()
+    except CoopApiClientAuthenticationError as err:
+        LOGGER.warning("Coop rejected the login: %s", err)
+        return "auth"
+    except CoopApiClientCommunicationError as err:
+        LOGGER.error("Could not reach Coop: %s", err)
+        return "connection"
+    except CoopApiClientError:
+        LOGGER.exception("Coop answered with something unexpected")
+        return "unknown"
+    except Exception:  # noqa: BLE001
+        LOGGER.exception("Unexpected error while checking the Coop login")
+        return "unknown"
+    else:
         return None
     finally:
         await session.close()
@@ -100,11 +112,9 @@ class CoopConfigFlow(ConfigFlow, domain=DOMAIN):
             if error:
                 errors["base"] = error
             else:
-                self.hass.config_entries.async_update_entry(
-                    entry, data={**entry.data, CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
                 )
-                await self.hass.config_entries.async_reload(entry.entry_id)
-                return self.async_abort(reason="reauth_successful")
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema(
@@ -114,14 +124,16 @@ class CoopConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
                 }
             ),
+            description_placeholders={"email": entry.data[CONF_EMAIL]},
             errors=errors,
         )
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlowWithReload:
+    def async_get_options_flow(
+        config_entry: ConfigEntry,  # noqa: ARG004
+    ) -> CoopOptionsFlow:
         """Return the options flow."""
-        del config_entry
         return CoopOptionsFlow()
 
 

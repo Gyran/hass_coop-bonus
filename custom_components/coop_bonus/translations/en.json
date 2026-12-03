@@ -11,14 +11,15 @@
       },
       "reauth_confirm": {
         "title": "Coop login expired",
+        "description": "Enter the current password for {email}.",
         "data": {
           "password": "Password"
         }
       }
     },
     "error": {
-      "invalid_auth": "Coop rejected that email or password.",
-      "cannot_connect": "Could not reach Coop.",
+      "auth": "Coop rejected that email or password.",
+      "connection": "Could not reach Coop.",
       "unknown": "Something went wrong."
     },
     "abort": {
